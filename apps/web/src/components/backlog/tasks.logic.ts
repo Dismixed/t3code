@@ -1,4 +1,9 @@
-import type { BacklogItem, BacklogSummary } from "@t3tools/contracts";
+import {
+  BACKLOG_CONTEXT_MAX_LENGTH,
+  BACKLOG_TITLE_MAX_LENGTH,
+  type BacklogItem,
+  type BacklogSummary,
+} from "@t3tools/contracts";
 
 export type TaskStatusFilter = "open" | "suggested" | "done" | "dismissed";
 
@@ -11,6 +16,41 @@ export interface TasksSearch {
 
 const STATUSES: ReadonlyArray<TaskStatusFilter> = ["open", "suggested", "done", "dismissed"];
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
+
+export type BacklogDraftIssue = "title_empty" | "title_too_long" | "context_too_long";
+
+export function validateBacklogDraft(input: {
+  readonly title?: string;
+  readonly context?: string;
+  readonly resolution?: string | null;
+}): BacklogDraftIssue | null {
+  if (input.title !== undefined) {
+    const title = input.title.trim();
+    if (title === "") return "title_empty";
+    if (title.length > BACKLOG_TITLE_MAX_LENGTH) return "title_too_long";
+  }
+  if (input.context !== undefined && input.context.length > BACKLOG_CONTEXT_MAX_LENGTH) {
+    return "context_too_long";
+  }
+  if (
+    input.resolution !== undefined &&
+    input.resolution !== null &&
+    input.resolution.length > BACKLOG_CONTEXT_MAX_LENGTH
+  ) {
+    return "context_too_long";
+  }
+  return null;
+}
+
+/** Quick-add keeps a short title and puts overflow (or the full paste) in context. */
+export function quickAddCaptureFields(trimmed: string): { title: string; context: string } | null {
+  if (trimmed === "") return null;
+  if (trimmed.length <= BACKLOG_TITLE_MAX_LENGTH) {
+    return { title: trimmed, context: "" };
+  }
+  if (trimmed.length > BACKLOG_CONTEXT_MAX_LENGTH) return null;
+  return { title: trimmed.slice(0, BACKLOG_TITLE_MAX_LENGTH), context: trimmed };
+}
 
 export function tasksSearchFromUrl(search: Record<string, unknown>): TasksSearch {
   const status = STATUSES.find((candidate) => candidate === search.status);

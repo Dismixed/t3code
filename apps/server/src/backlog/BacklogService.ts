@@ -162,12 +162,13 @@ const make = Effect.gen(function* () {
           id: string;
         }>`SELECT 'backlog:' || lower(hex(randomblob(16))) AS id`;
         const id = generated!.id;
+        const status = input.status ?? "open";
         yield* sql`INSERT INTO fork_backlog_items
         (id, kind, title, context, status, priority, project_id, due_at, remind_at, source_thread_id, source_run_id, dedupe_key, created_by, created_at, updated_at)
-        VALUES (${id}, ${input.kind ?? "todo"}, ${input.title.trim()}, ${input.context}, 'open', ${input.priority ?? 2}, ${projectId},
+        VALUES (${id}, ${input.kind ?? "todo"}, ${input.title.trim()}, ${input.context}, ${status}, ${input.priority ?? 2}, ${projectId},
           ${input.dueAt == null ? null : normalizeDate(input.dueAt)}, ${input.remindAt == null ? null : normalizeDate(input.remindAt)},
           ${actor.threadId ?? null}, ${actor.runId ?? null}, ${key}, ${actor.id}, ${at}, ${at})`;
-        yield* record(id, actor, { ...input, status: "open", projectId }, at);
+        yield* record(id, actor, { ...input, status, projectId }, at);
         if (actor.threadId) yield* link(id, actor.threadId, at);
         return yield* read(id);
       }),

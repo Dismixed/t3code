@@ -22,10 +22,25 @@ import {
 
 export const TranscriptionPostProcessingOutput = Schema.Struct({ transcription: Schema.String });
 
+export const BacklogSuggestionsOutput = Schema.Struct({
+  suggestions: Schema.Array(
+    Schema.Struct({
+      title: Schema.String,
+      context: Schema.String,
+      kind: Schema.optional(Schema.Literals(["todo", "follow-up", "note", "monitor"])),
+      priority: Schema.optional(Schema.Literals([1, 2, 3])),
+      dueAt: Schema.optional(Schema.NullOr(Schema.String)),
+    }),
+  ).check(Schema.isMaxLength(3)),
+});
+
 // Only for runners that decode JSON from plain text: with an enforced schema, also asking for
 // a JSON object makes some models put a JSON string inside the "transcription" field.
 const TRANSCRIPTION_JSON_REPLY_INSTRUCTION =
   'Return only a JSON object with a single "transcription" string containing the cleaned transcript. This response format overrides any output-format instructions above. Do not include Markdown fences or commentary.';
+
+const BACKLOG_SUGGESTIONS_JSON_REPLY_INSTRUCTION =
+  'Return only a JSON object with a "suggestions" array (0 to 3 items). Each item has "title" and "context" strings, and may include "kind", "priority" (1-3), or "dueAt" (ISO datetime with timezone). This response format overrides any output-format instructions above. Do not include Markdown fences or commentary.';
 
 export type Operation = keyof ProviderTextGeneration;
 
@@ -232,6 +247,19 @@ export function fromRunner(
       });
     });
 
+  const generateBacklogSuggestions: ProviderTextGeneration["generateBacklogSuggestions"] =
+    Effect.fn(`${name}.generateBacklogSuggestions`)(function* (input) {
+      return yield* run({
+        operation: "generateBacklogSuggestions",
+        cwd: input.cwd,
+        prompt: options?.enforcesOutputSchema
+          ? input.prompt
+          : `${input.prompt}\n\n${BACKLOG_SUGGESTIONS_JSON_REPLY_INSTRUCTION}`,
+        outputSchema: BacklogSuggestionsOutput,
+        modelSelection: input.modelSelection,
+      });
+    });
+
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = Effect.fn(
     `${name}.generateReviewGuide`,
   )(function* (input) {
@@ -251,5 +279,6 @@ export function fromRunner(
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    generateBacklogSuggestions,
   } satisfies ProviderTextGeneration;
 }

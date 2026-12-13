@@ -1,10 +1,16 @@
 import { useAtomValue } from "@effect/atom-react";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import type {
   BacklogFindInput,
   BacklogSummary,
   EnvironmentId,
   ProjectId,
 } from "@t3tools/contracts";
+import { BACKLOG_CONTEXT_MAX_LENGTH } from "@t3tools/contracts";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 import {
@@ -34,9 +40,15 @@ import { SidebarInset } from "../ui/sidebar";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
+import { stackedThreadToast, toastManager } from "../ui/toast";
 import { TaskDetail } from "./TaskDetail";
 import { backlogEnvironment, backlogHostsAtom } from "./state";
-import { isOverdue, type TaskStatusFilter, type TasksSearch } from "./tasks.logic";
+import {
+  isOverdue,
+  quickAddCaptureFields,
+  type TaskStatusFilter,
+  type TasksSearch,
+} from "./tasks.logic";
 
 const ALL_PROJECTS = "all";
 const SEARCH_DELAY_MS = 200;
@@ -213,20 +225,44 @@ function QuickAdd({
   readonly onAdded: (id: string) => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const [title, setTitle] = useState("");
   const [saving, setSaving] = useState(false);
   const canAdd = useAtomValue(backlogEnvironment.capture.permissionAtom(environmentId));
   const capture = useAtomCommand(backlogEnvironment.capture);
   const add = async () => {
-    const trimmed = title.trim();
-    if (trimmed === "" || saving) return;
+    const fields = quickAddCaptureFields(title.trim());
+    if (fields === null || saving) {
+      if (title.trim() !== "" && fields === null) {
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: gt`Could not add task`,
+            description: gt`Text is too long (max ${{ max: BACKLOG_CONTEXT_MAX_LENGTH }} characters).`,
+          }),
+        );
+      }
+      return;
+    }
     setSaving(true);
     const result = await capture({
       environmentId,
-      input: { title: trimmed, context: "", projectId, clientRequestId: randomUUID() },
+      input: { ...fields, projectId, clientRequestId: randomUUID() },
     });
     setSaving(false);
-    if (result._tag !== "Success") return;
+    if (result._tag !== "Success") {
+      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+        const error = squashAtomCommandFailure(result);
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: gt`Could not add task`,
+            description: thrownErrorMessage(error, m) ?? gt`An unexpected error occurred.`,
+          }),
+        );
+      }
+      return;
+    }
     setTitle("");
     onAdded(result.value.id);
   };
@@ -236,6 +272,7 @@ function QuickAdd({
       className="flex-1"
       value={title}
       disabled={!canAdd || saving}
+      maxLength={BACKLOG_CONTEXT_MAX_LENGTH}
       placeholder={gt`Add a task and press Enter`}
       aria-label={gt`New task title`}
       onChange={(event) => setTitle(event.currentTarget.value)}

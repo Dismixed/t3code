@@ -1,4 +1,5 @@
 import * as Backlog from "../backlog/BacklogService.ts";
+import * as BacklogExtractionService from "../backlog/BacklogExtractionService.ts";
 import * as BacklogReminders from "../backlog/BacklogReminders.ts";
 import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
 import * as GuestShareService from "../guest/GuestShareService.ts";
@@ -446,6 +447,9 @@ export const layerProduction = Layer.mergeAll(
   layerAgentSessionImporterProvided,
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
   BacklogReminders.layer,
+  BacklogExtractionService.layer.pipe(
+    Layer.provide(Layer.merge(layerOrchestratorProvided, layerLeaves)),
+  ),
 ).pipe(
   Layer.provide(ResourceCleanupService.layer.pipe(Layer.provide(layerScheduledTaskProvided))),
   Layer.provideMerge(layerLeaves),

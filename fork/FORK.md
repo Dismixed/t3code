@@ -42,7 +42,7 @@ Owned folders (new files only):
 
 | Path                                    | Contents                                                         |
 | --------------------------------------- | ---------------------------------------------------------------- |
-| `apps/server/src/backlog/`              | service, RPC handlers, reminders, migrations and tests           |
+| `apps/server/src/backlog/`              | service, extraction, RPC handlers, reminders, migrations, tests  |
 | `apps/server/src/mcp/toolkits/backlog/` | `backlog_find`, `backlog_capture` and `backlog_update` MCP tools |
 | `apps/web/src/components/backlog/`      | Tasks page, task detail, sidebar item and reminder notifications |
 | `fork/`                                 | this document and the patch surface check                        |
@@ -59,27 +59,39 @@ New files outside owned folders, kept where upstream's layout expects them:
 
 Upstream files with fork hooks:
 
-| Path                                                             | Hook                                                    |
-| ---------------------------------------------------------------- | ------------------------------------------------------- |
-| `apps/server/src/persistence/Sqlite.ts`                          | runs backlog migrations after T3's own                  |
-| `apps/server/src/orchestration-v2/runtimeLayer.ts`               | provides the backlog service and the reminder tick      |
-| `apps/server/src/ws.ts`                                          | adds the backlog RPC handlers                           |
-| `apps/server/src/auth/RpcAuthorization.ts`                       | read scopes for backlog methods                         |
-| `apps/server/src/observability/RpcInstrumentation.ts`            | metrics aggregate for backlog methods                   |
-| `apps/server/src/environment/ServerEnvironment.ts`               | advertises the `backlog` capability                     |
-| `apps/server/src/mcp/McpHttpServer.ts`                           | registers the backlog toolkit                           |
-| `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`   | first turn of a new thread lists up to three open tasks |
-| `apps/server/src/provider/agentContextBudget.json`               | measured size of agent context with the backlog tools   |
-| `packages/provider-core/src/server/orchestrationInstructions.ts` | one instruction line on when to use the backlog         |
-| `packages/contracts/src/index.ts`                                | exports `backlog.ts`                                    |
-| `packages/contracts/src/rpc.ts`                                  | adds backlog RPCs to the WebSocket group                |
-| `packages/contracts/src/clientRpcPermissions.ts`                 | write scopes, so the UI gates editing                   |
-| `packages/contracts/src/environment.ts`                          | optional `backlog` capability flag                      |
-| `packages/client-runtime/package.json`                           | `./state/backlog` export                                |
-| `packages/client-runtime/src/rpc/client.ts`                      | `backlog.subscribe` is a subscription method            |
-| `apps/web/src/components/sidebar/SidebarChrome.tsx`              | Tasks item in the sidebar footer                        |
-| `apps/web/src/routeTree.gen.ts`                                  | generated; includes `/tasks`                            |
-| `evals/mcp-tool-use/run.ts`                                      | gives eval agents the backlog tools                     |
+| Path                                                             | Hook                                                       |
+| ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| `apps/server/src/persistence/Sqlite.ts`                          | runs backlog migrations after T3's own                     |
+| `apps/server/src/orchestration-v2/runtimeLayer.ts`               | provides the backlog service, reminder tick and extraction |
+| `apps/server/src/ws.ts`                                          | adds the backlog RPC handlers                              |
+| `apps/server/src/auth/RpcAuthorization.ts`                       | read scopes for backlog methods                            |
+| `apps/server/src/observability/RpcInstrumentation.ts`            | metrics aggregate for backlog methods                      |
+| `apps/server/src/environment/ServerEnvironment.ts`               | advertises the `backlog` capability                        |
+| `apps/server/src/mcp/McpHttpServer.ts`                           | registers the backlog toolkit                              |
+| `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`   | first turn of a new thread lists up to three open tasks    |
+| `apps/server/src/provider/agentContextBudget.json`               | measured size of agent context with the backlog tools      |
+| `packages/provider-core/src/server/orchestrationInstructions.ts` | one instruction line on when to use the backlog            |
+| `packages/provider-core/src/server/textGeneration.ts`            | backlog suggestion text-generation operation               |
+| `packages/provider-core/src/server/textGenerationOperations.ts`  | fromRunner wiring for backlog suggestions                  |
+| `apps/server/src/textGeneration/TextGeneration.ts`               | facade method for backlog suggestions                      |
+| `apps/server/src/textGeneration/CodexTextGeneration.ts`          | Codex thread-source label for backlog suggestions          |
+| `packages/provider-muse/src/server/textGeneration.ts`            | Muse implementation of backlog suggestions                 |
+| `packages/provider-kiro/src/server/driver.ts`                    | unsupported stub for backlog suggestions                   |
+| `packages/provider-fx/src/server/driver.ts`                      | unsupported stub for backlog suggestions                   |
+| `packages/provider-opencode/src/server/driver.ts`                | OpenCode wrapper for backlog suggestions                   |
+| `apps/server/src/provider/Drivers/CodexManagedProvider.ts`       | Codex managed wrapper for backlog suggestions              |
+| `apps/server/src/git/GitManager.test.ts`                         | fake text-generation stub includes backlog suggestions     |
+| `apps/server/src/textGeneration/CodexTextGeneration.test.ts`     | fake text-generation stub includes backlog suggestions     |
+| `apps/server/src/speech/http.test.ts`                            | fake text-generation stub includes backlog suggestions     |
+| `packages/contracts/src/index.ts`                                | exports `backlog.ts`                                       |
+| `packages/contracts/src/rpc.ts`                                  | adds backlog RPCs to the WebSocket group                   |
+| `packages/contracts/src/clientRpcPermissions.ts`                 | write scopes, so the UI gates editing                      |
+| `packages/contracts/src/environment.ts`                          | optional `backlog` capability flag                         |
+| `packages/client-runtime/package.json`                           | `./state/backlog` export                                   |
+| `packages/client-runtime/src/rpc/client.ts`                      | `backlog.subscribe` is a subscription method               |
+| `apps/web/src/components/sidebar/SidebarChrome.tsx`              | Tasks item in the sidebar footer                           |
+| `apps/web/src/routeTree.gen.ts`                                  | generated; includes `/tasks`                               |
+| `evals/mcp-tool-use/run.ts`                                      | gives eval agents the backlog tools                        |
 
 ## Hooks that fail silently
 

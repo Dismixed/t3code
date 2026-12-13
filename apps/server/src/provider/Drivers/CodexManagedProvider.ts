@@ -294,6 +294,8 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
         "generateTranscriptionPostProcessing",
         nativeGeneration.generateTranscriptionPostProcessing(value),
       ),
+    generateBacklogSuggestions: (value) =>
+      protect("generateBacklogSuggestions", nativeGeneration.generateBacklogSuggestions(value)),
   };
   return {
     instanceId,

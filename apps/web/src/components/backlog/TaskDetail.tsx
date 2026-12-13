@@ -1,4 +1,9 @@
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   BacklogDetail,
@@ -9,7 +14,8 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
+import { BACKLOG_CONTEXT_MAX_LENGTH, BACKLOG_TITLE_MAX_LENGTH } from "@t3tools/contracts";
+import { T, useGT, useMessages } from "gt-react";
 import { MessageSquareIcon, SquarePenIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -24,6 +30,7 @@ import { Input } from "../ui/input";
 import { ScrollArea } from "../ui/scroll-area";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Textarea } from "../ui/textarea";
+import { stackedThreadToast, toastManager } from "../ui/toast";
 import { backlogEnvironment } from "./state";
 import {
   continuePrompt,
@@ -31,6 +38,8 @@ import {
   newThreadPrompt,
   readHistoryChange,
   toLocalInputValue,
+  validateBacklogDraft,
+  type BacklogDraftIssue,
   type TaskField,
   type TaskHistoryChange,
 } from "./tasks.logic";
@@ -91,6 +100,7 @@ function TaskEditor({
   readonly projects: ReadonlyArray<EnvironmentProject>;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const { item } = detail;
   const canEdit = useAtomValue(backlogEnvironment.update.permissionAtom(environmentId));
   const update = useAtomCommand(backlogEnvironment.update);
@@ -103,10 +113,55 @@ function TaskEditor({
   const [resolution, setResolution] = useState(item.resolution ?? "");
   const [saving, setSaving] = useState(false);
 
+  const draftIssueMessage = (issue: BacklogDraftIssue): string => {
+    switch (issue) {
+      case "title_empty":
+        return gt`Enter a title.`;
+      case "title_too_long":
+        return gt`Title is too long (max ${{ max: BACKLOG_TITLE_MAX_LENGTH }} characters).`;
+      case "context_too_long":
+        return gt`Text is too long (max ${{ max: BACKLOG_CONTEXT_MAX_LENGTH }} characters).`;
+    }
+  };
+
   const save = async (changes: Omit<BacklogUpdateInput, "id" | "revision">) => {
+    const issue = validateBacklogDraft({
+      title: changes.title ?? title.trim(),
+      context: changes.context ?? context,
+      ...(changes.resolution !== undefined
+        ? { resolution: changes.resolution }
+        : resolution.trim() === ""
+          ? {}
+          : { resolution: resolution.trim() }),
+    });
+    if (issue !== null) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Could not save task`,
+          description: draftIssueMessage(issue),
+        }),
+      );
+      return;
+    }
     setSaving(true);
-    await update({ environmentId, input: { id: item.id, revision: item.revision, ...changes } });
+    const result = await update({
+      environmentId,
+      input: { id: item.id, revision: item.revision, ...changes },
+    });
     setSaving(false);
+    if (result._tag !== "Success") {
+      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+        const error = squashAtomCommandFailure(result);
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: gt`Could not save task`,
+            description: thrownErrorMessage(error, m) ?? gt`An unexpected error occurred.`,
+          }),
+        );
+      }
+    }
   };
   const edits = {
     ...(title.trim() !== item.title && title.trim() !== "" ? { title: title.trim() } : {}),
@@ -135,6 +190,7 @@ function TaskEditor({
           size="sm"
           value={title}
           disabled={disabled}
+          maxLength={BACKLOG_TITLE_MAX_LENGTH}
           onChange={(event) => setTitle(event.currentTarget.value)}
         />
       </label>
@@ -144,6 +200,7 @@ function TaskEditor({
           value={context}
           disabled={disabled}
           rows={6}
+          maxLength={BACKLOG_CONTEXT_MAX_LENGTH}
           onChange={(event) => setContext(event.currentTarget.value)}
         />
       </label>
@@ -244,6 +301,7 @@ function TaskEditor({
               value={resolution}
               disabled={disabled}
               rows={2}
+              maxLength={BACKLOG_CONTEXT_MAX_LENGTH}
               placeholder={gt`What happened (optional)`}
               aria-label={gt`Resolution`}
               onChange={(event) => setResolution(event.currentTarget.value)}

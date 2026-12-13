@@ -26,7 +26,10 @@ it.effect(
     `;
       assert.deepStrictEqual(
         ledger.map(({ id, name }) => [id, name]),
-        [[1, "Items"]],
+        [
+          [1, "Items"],
+          [2, "ExtractedRuns"],
+        ],
       );
       const tables = yield* sql<{ readonly name: string }>`
       SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'fork_backlog_%' ORDER BY name
@@ -34,6 +37,7 @@ it.effect(
       assert.deepStrictEqual(
         tables.map(({ name }) => name),
         [
+          "fork_backlog_extracted_runs",
           "fork_backlog_history",
           "fork_backlog_item_threads",
           "fork_backlog_items",

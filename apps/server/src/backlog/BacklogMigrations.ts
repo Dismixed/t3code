@@ -1,6 +1,7 @@
 import * as Migrator from "effect/sql/Migrator";
 
 import Migration0001 from "./Migrations/001_Items.ts";
+import Migration0002 from "./Migrations/002_ExtractedRuns.ts";
 
 /**
  * The backlog keeps its own ledger. T3 refuses to start on a database whose
@@ -11,6 +12,7 @@ export const BACKLOG_MIGRATIONS_TABLE = "fork_backlog_migrations";
 
 const loader = Migrator.fromRecord({
   "1_Items": Migration0001,
+  "2_ExtractedRuns": Migration0002,
 });
 
 export const runBacklogMigrations = Migrator.make({})({

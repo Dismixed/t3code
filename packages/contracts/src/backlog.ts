@@ -3,8 +3,13 @@ import { Rpc } from "effect/rpc";
 import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "./auth.ts";
 import { ProjectId, ThreadId, RunId } from "./baseSchemas.ts";
 
-const Title = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(240));
-const Context = Schema.String.check(Schema.isMaxLength(12_000));
+export const BACKLOG_TITLE_MAX_LENGTH = 240;
+export const BACKLOG_CONTEXT_MAX_LENGTH = 12_000;
+const Title = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(BACKLOG_TITLE_MAX_LENGTH),
+);
+const Context = Schema.String.check(Schema.isMaxLength(BACKLOG_CONTEXT_MAX_LENGTH));
 export const BacklogStatus = Schema.Literals(["suggested", "open", "done", "dismissed"]);
 export const BacklogKind = Schema.Literals(["todo", "follow-up", "note", "monitor"]);
 export const BacklogPriority = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3 }));
@@ -72,6 +77,8 @@ export const BacklogCaptureInput = Schema.Struct({
   title: Title,
   context: Context,
   kind: Schema.optional(BacklogKind),
+  /** Agents create open tasks; extraction creates suggested ones awaiting review. */
+  status: Schema.optional(Schema.Literals(["open", "suggested"])),
   projectId: Schema.optional(Schema.NullOr(ProjectId)),
   priority: Schema.optional(BacklogPriority),
   dueAt: Schema.optional(Schema.NullOr(BacklogDate)),

@@ -1,14 +1,40 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { BACKLOG_CONTEXT_MAX_LENGTH, BACKLOG_TITLE_MAX_LENGTH } from "@t3tools/contracts";
+
 import {
   fromLocalInputValue,
   needsAttention,
+  quickAddCaptureFields,
   readHistoryChange,
   tasksSearchFromUrl,
   toLocalInputValue,
+  validateBacklogDraft,
 } from "./tasks.logic";
 
 describe("tasks.logic", () => {
+  it("flags backlog drafts that exceed contract limits", () => {
+    expect(validateBacklogDraft({ title: "ok" })).toBeNull();
+    expect(validateBacklogDraft({ title: "   " })).toBe("title_empty");
+    expect(validateBacklogDraft({ title: "x".repeat(BACKLOG_TITLE_MAX_LENGTH + 1) })).toBe(
+      "title_too_long",
+    );
+    expect(validateBacklogDraft({ context: "c".repeat(BACKLOG_CONTEXT_MAX_LENGTH + 1) })).toBe(
+      "context_too_long",
+    );
+  });
+
+  it("splits a long quick-add paste into title and context", () => {
+    const long = "a".repeat(BACKLOG_TITLE_MAX_LENGTH + 40);
+    expect(quickAddCaptureFields(long)).toEqual({
+      title: "a".repeat(BACKLOG_TITLE_MAX_LENGTH),
+      context: long,
+    });
+    expect(quickAddCaptureFields("short")).toEqual({ title: "short", context: "" });
+    expect(quickAddCaptureFields("")).toBeNull();
+    expect(quickAddCaptureFields("x".repeat(BACKLOG_CONTEXT_MAX_LENGTH + 1))).toBeNull();
+  });
+
   it("drops unknown statuses and leaves the default status out of the URL", () => {
     expect(tasksSearchFromUrl({ status: "open", task: "", project: "p" })).toEqual({
       env: undefined,

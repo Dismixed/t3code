@@ -121,10 +121,33 @@ export interface TranscriptionPostProcessingResult {
   transcription: string;
 }
 
+export interface BacklogSuggestionItem {
+  title: string;
+  context: string;
+  kind?: "todo" | "follow-up" | "note" | "monitor" | undefined;
+  priority?: 1 | 2 | 3 | undefined;
+  dueAt?: string | null | undefined;
+}
+
+export interface BacklogSuggestionsGenerationInput {
+  cwd: string;
+  prompt: string;
+  modelSelection: ModelSelection;
+  projectId?: ProjectId | null | undefined;
+}
+
+export interface BacklogSuggestionsGenerationResult {
+  suggestions: ReadonlyArray<BacklogSuggestionItem>;
+}
+
 export interface ProviderTextGeneration {
   readonly generateTranscriptionPostProcessing: (
     input: TranscriptionPostProcessingInput,
   ) => Effect.Effect<TranscriptionPostProcessingResult, TextGenerationError>;
+
+  readonly generateBacklogSuggestions: (
+    input: BacklogSuggestionsGenerationInput,
+  ) => Effect.Effect<BacklogSuggestionsGenerationResult, TextGenerationError>;
 
   readonly generateCommitMessage: (
     input: CommitMessageGenerationInput,

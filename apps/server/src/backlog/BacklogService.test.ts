@@ -39,6 +39,25 @@ describe("BacklogService", () => {
     }).pipe(Effect.provide(layer)),
   );
 
+  it.effect("extraction can capture a suggested task awaiting review", () =>
+    Effect.gen(function* () {
+      const backlog = yield* Backlog.BacklogService;
+      const item = yield* backlog.capture(
+        {
+          title: "Weekend rescore",
+          context: "Settle priceSize and soccer caps.",
+          status: "suggested",
+          clientRequestId: "extract:1",
+        },
+        { id: "extractor", requestNamespace: "extract:run-1" },
+      );
+
+      assert.strictEqual(item.status, "suggested");
+      assert.strictEqual((yield* backlog.find({ status: "suggested" })).total, 1);
+      assert.strictEqual((yield* backlog.find({ status: "open" })).total, 0);
+    }).pipe(Effect.provide(layer)),
+  );
+
   it.effect("an update from a stale revision is refused and changes nothing", () =>
     Effect.gen(function* () {
       const backlog = yield* Backlog.BacklogService;
