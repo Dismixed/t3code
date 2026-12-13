@@ -34,7 +34,7 @@ When a rebase conflicts, the conflict is in a file listed below. Keep each hook 
 
 ## Desktop builds and updates
 
-A desktop build made locally (`vp run dist:desktop:dmg:arm64`) has no update feed, so it never updates itself back to an official release. A build made in GitHub Actions publishes and updates from the repository it ran in (`GITHUB_REPOSITORY`, or `T3CODE_DESKTOP_UPDATE_REPOSITORY`). The official app uses the same app id and data folder, so install one or the other, not both.
+A desktop build made locally (`vp run dist:desktop:dmg:arm64`; needs Rust 1.85 or newer, and `RUSTUP_TOOLCHAIN=<version>` picks one without changing your default) has no update feed, so it never updates itself back to an official release. A build made in GitHub Actions publishes and updates from the repository it ran in (`GITHUB_REPOSITORY`, or `T3CODE_DESKTOP_UPDATE_REPOSITORY`). The official app uses the same app id and data folder, so install one or the other, not both.
 
 ## Patch surface
 
@@ -49,12 +49,13 @@ Owned folders (new files only):
 
 New files outside owned folders, kept where upstream's layout expects them:
 
-| Path                                           | Why                                                |
-| ---------------------------------------------- | -------------------------------------------------- |
-| `packages/contracts/src/backlog.ts`            | wire schemas, methods and scopes                   |
-| `packages/client-runtime/src/state/backlog.ts` | client query, subscription and command atoms       |
-| `apps/web/src/routes/_chat.tasks.tsx`          | `/tasks` route; file routes must live in `routes/` |
-| `.github/workflows/fork-patch-surface.yml`     | runs the patch surface check on fork pushes        |
+| Path                                           | Why                                                   |
+| ---------------------------------------------- | ----------------------------------------------------- |
+| `packages/contracts/src/backlog.ts`            | wire schemas, methods and scopes                      |
+| `packages/client-runtime/src/state/backlog.ts` | client query, subscription and command atoms          |
+| `apps/web/src/routes/_chat.tasks.tsx`          | `/tasks` route; file routes must live in `routes/`    |
+| `.github/workflows/fork-patch-surface.yml`     | runs the patch surface check on fork pushes           |
+| `evals/mcp-tool-use/cases/backlog.ndjson`      | eval cases for the backlog instruction line and tools |
 
 Upstream files with fork hooks:
 
@@ -78,6 +79,7 @@ Upstream files with fork hooks:
 | `packages/client-runtime/src/rpc/client.ts`                      | `backlog.subscribe` is a subscription method            |
 | `apps/web/src/components/sidebar/SidebarChrome.tsx`              | Tasks item in the sidebar footer                        |
 | `apps/web/src/routeTree.gen.ts`                                  | generated; includes `/tasks`                            |
+| `evals/mcp-tool-use/run.ts`                                      | gives eval agents the backlog tools                     |
 
 ## Hooks that fail silently
 
