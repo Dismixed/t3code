@@ -1,3 +1,4 @@
+import { BACKLOG_METHODS } from "@t3tools/contracts";
 import { routineSpan } from "@t3tools/shared/routineSpan";
 import { msg } from "gt-i18n";
 import {
@@ -72,6 +73,7 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.subscribeServerConfig
   | typeof WS_METHODS.subscribeServerLifecycle
   | typeof WS_METHODS.scheduledTasksSubscribe
+  | typeof BACKLOG_METHODS.subscribe
   | typeof WS_METHODS.workflowsSubscribe
   | typeof WS_METHODS.workflowsCounts
   | typeof WS_METHODS.serverGetStorageCleanupReport
