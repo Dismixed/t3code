@@ -8,7 +8,7 @@ type BacklogKind = BacklogSummary["kind"];
 
 export const EXTRACTION_IDLE_MS = 2 * 60_000;
 export const EXTRACTION_ASSISTANT_MAX_CHARS = 6_000;
-export const EXTRACTION_MAX_SUGGESTIONS = 3;
+export const EXTRACTION_MAX_SUGGESTIONS = 8;
 
 export type ExtractionSkipReason =
   | "not-root"
@@ -77,7 +77,8 @@ export function buildExtractionPrompt(input: {
     "Return suggestions only for meaningful deferred work, todos, monitors, or decisions that still need a future conversation.",
     "Do not suggest routine completed steps, narration, or work the agent already finished in this reply.",
     "If nothing belongs in the backlog, return an empty suggestions array.",
-    `At most ${EXTRACTION_MAX_SUGGESTIONS} suggestions.`,
+    `You may return up to ${EXTRACTION_MAX_SUGGESTIONS} suggestions, but prefer fewer (usually zero to three).`,
+    "Only add another when it is a clearly separate deferred item; do not split one follow-up into many tasks.",
     "Each title must be short and actionable. Put next step, constraints, and relevant detail in context.",
     "",
     "Existing open or suggested task titles (do not duplicate these):",

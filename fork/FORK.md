@@ -40,12 +40,14 @@ A desktop build made locally (`vp run dist:desktop:dmg:arm64`; needs Rust 1.85 o
 
 Owned folders (new files only):
 
-| Path                                    | Contents                                                         |
-| --------------------------------------- | ---------------------------------------------------------------- |
-| `apps/server/src/backlog/`              | service, extraction, RPC handlers, reminders, migrations, tests  |
-| `apps/server/src/mcp/toolkits/backlog/` | `backlog_find`, `backlog_capture` and `backlog_update` MCP tools |
-| `apps/web/src/components/backlog/`      | Tasks page, task detail, sidebar item and reminder notifications |
-| `fork/`                                 | this document and the patch surface check                        |
+| Path                                                         | Contents                                                                              |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `apps/server/src/backlog/`                                   | service, extraction, RPC handlers, reminders, migrations, tests                       |
+| `apps/server/src/mcp/toolkits/backlog/`                      | `backlog_find`, `backlog_capture` and `backlog_update` MCP tools                      |
+| `apps/web/src/components/backlog/`                           | Tasks page, task detail, sidebar item, reminder notifications, chat selection capture |
+| `apps/web/src/components/chat/MessagesTimeline.tsx`          | selection toolbar and context menu “Add to task” on the timeline                      |
+| `apps/web/src/components/chat/AssistantSelectionToolbar.tsx` | optional “Add to task” action beside cite / side chat                                 |
+| `fork/`                                                      | this document and the patch surface check                                             |
 
 New files outside owned folders, kept where upstream's layout expects them:
 

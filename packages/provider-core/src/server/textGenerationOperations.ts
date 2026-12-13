@@ -31,7 +31,7 @@ export const BacklogSuggestionsOutput = Schema.Struct({
       priority: Schema.optional(Schema.Literals([1, 2, 3])),
       dueAt: Schema.optional(Schema.NullOr(Schema.String)),
     }),
-  ).check(Schema.isMaxLength(3)),
+  ).check(Schema.isMaxLength(8)),
 });
 
 // Only for runners that decode JSON from plain text: with an enforced schema, also asking for
@@ -40,7 +40,7 @@ const TRANSCRIPTION_JSON_REPLY_INSTRUCTION =
   'Return only a JSON object with a single "transcription" string containing the cleaned transcript. This response format overrides any output-format instructions above. Do not include Markdown fences or commentary.';
 
 const BACKLOG_SUGGESTIONS_JSON_REPLY_INSTRUCTION =
-  'Return only a JSON object with a "suggestions" array (0 to 3 items). Each item has "title" and "context" strings, and may include "kind", "priority" (1-3), or "dueAt" (ISO datetime with timezone). This response format overrides any output-format instructions above. Do not include Markdown fences or commentary.';
+  'Return only a JSON object with a "suggestions" array (0 to 8 items). Each item has "title" and "context" strings, and may include "kind", "priority" (1-3), or "dueAt" (ISO datetime with timezone). Prefer fewer high-confidence items. This response format overrides any output-format instructions above. Do not include Markdown fences or commentary.';
 
 export type Operation = keyof ProviderTextGeneration;
 

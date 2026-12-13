@@ -83,6 +83,8 @@ export const BacklogCaptureInput = Schema.Struct({
   priority: Schema.optional(BacklogPriority),
   dueAt: Schema.optional(Schema.NullOr(BacklogDate)),
   remindAt: Schema.optional(Schema.NullOr(BacklogDate)),
+  sourceThreadId: Schema.optional(ThreadId),
+  sourceRunId: Schema.optional(RunId),
   clientRequestId: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
 });
 export type BacklogCaptureInput = typeof BacklogCaptureInput.Type;

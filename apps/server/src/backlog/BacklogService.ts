@@ -157,7 +157,9 @@ const make = Effect.gen(function* () {
         }>`SELECT id FROM fork_backlog_items WHERE dedupe_key = ${key}`;
         if (existing) return yield* read(existing.id);
         if (input.title.trim() === "") return yield* new BacklogError({ reason: "invalid" });
-        yield* validateTarget(projectId, actor.threadId);
+        const sourceThreadId = input.sourceThreadId ?? actor.threadId;
+        const sourceRunId = input.sourceRunId ?? actor.runId;
+        yield* validateTarget(projectId, sourceThreadId);
         const [generated] = yield* sql<{
           id: string;
         }>`SELECT 'backlog:' || lower(hex(randomblob(16))) AS id`;
@@ -167,9 +169,9 @@ const make = Effect.gen(function* () {
         (id, kind, title, context, status, priority, project_id, due_at, remind_at, source_thread_id, source_run_id, dedupe_key, created_by, created_at, updated_at)
         VALUES (${id}, ${input.kind ?? "todo"}, ${input.title.trim()}, ${input.context}, ${status}, ${input.priority ?? 2}, ${projectId},
           ${input.dueAt == null ? null : normalizeDate(input.dueAt)}, ${input.remindAt == null ? null : normalizeDate(input.remindAt)},
-          ${actor.threadId ?? null}, ${actor.runId ?? null}, ${key}, ${actor.id}, ${at}, ${at})`;
+          ${sourceThreadId ?? null}, ${sourceRunId ?? null}, ${key}, ${actor.id}, ${at}, ${at})`;
         yield* record(id, actor, { ...input, status, projectId }, at);
-        if (actor.threadId) yield* link(id, actor.threadId, at);
+        if (sourceThreadId) yield* link(id, sourceThreadId, at);
         return yield* read(id);
       }),
     );

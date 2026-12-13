@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   ASSISTANT_CITATION_MAX_TEXT_LENGTH,
+  BACKLOG_CONTEXT_MAX_LENGTH,
   MessageId,
   type AssistantCitation,
   type ScopedThreadRef,
@@ -34,6 +35,9 @@ export function AssistantSelectionToolbar({
   getShortcutContext,
   onAskInSideChat,
   readFromHere,
+  onAddToTask,
+  addToTaskLabel,
+  AddToTaskIcon,
 }: {
   viewport: HTMLElement | null;
   threadRef: ScopedThreadRef;
@@ -46,6 +50,9 @@ export function AssistantSelectionToolbar({
     readonly canRead: (messageId: MessageId) => boolean;
     readonly read: (messageId: MessageId, node: Node, offset: number) => void;
   };
+  onAddToTask?: () => void;
+  addToTaskLabel?: string;
+  AddToTaskIcon?: typeof QuoteIcon;
 }) {
   const [selection, setSelection] = useState<{
     citation: AssistantCitation;
@@ -222,6 +229,7 @@ export function AssistantSelectionToolbar({
 
   if (!selection) return null;
   const tooLong = selection.citation.text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH;
+  const taskTooLong = selection.citation.text.length > BACKLOG_CONTEXT_MAX_LENGTH;
   const dismiss = () => {
     actionsRef.current?.cancel();
     setSelection(null);
@@ -245,7 +253,12 @@ export function AssistantSelectionToolbar({
     view.getSelection()?.removeAllRanges();
     dismiss();
   };
-  if (!onCite && !onAskInSideChat && !readable) return null;
+  const addToTask = () => {
+    onAddToTask?.();
+    view.getSelection()?.removeAllRanges();
+    dismiss();
+  };
+  if (!onCite && !onAskInSideChat && !readable && !onAddToTask) return null;
   return createPortal(
     <div
       ref={toolbarRef}
@@ -288,6 +301,12 @@ export function AssistantSelectionToolbar({
         <Button type="button" size="sm" variant="ghost" onClick={read}>
           <Volume2Icon aria-hidden="true" />
           {gt`Read from here`}
+        </Button>
+      ) : null}
+      {onAddToTask && AddToTaskIcon ? (
+        <Button type="button" size="sm" variant="ghost" disabled={taskTooLong} onClick={addToTask}>
+          <AddToTaskIcon aria-hidden="true" />
+          {taskTooLong ? gt`Shorten selection` : (addToTaskLabel ?? gt`Add to task`)}
         </Button>
       ) : null}
     </div>,
